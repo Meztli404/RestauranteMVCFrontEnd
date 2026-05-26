@@ -1,0 +1,55 @@
+﻿@model RestauranteMVC.Models.ClienteViewModel
+
+@{
+    ViewData["Title"] = "Eliminar Cliente";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card shadow-lg border-danger">
+            <div class="card-header bg-danger text-white text-center py-3">
+                <h3 class="mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i> Confirmar Eliminación</h3>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-center text-muted fs-5 mb-4">Estás a punto de borrar del sistema al siguiente cliente:</p>
+
+                <ul class="list-group list-group-flush mb-4 border rounded">
+                    <li class="list-group-item bg-light">
+                        <strong><i class="bi bi-person-fill me-2"></i>Nombre:</strong> @Model.Nombre
+                    </li>
+                    <li class="list-group-item bg-light">
+                        <strong><i class="bi bi-telephone-fill me-2"></i>Teléfono:</strong> @(string.IsNullOrEmpty(Model.Telefono) ? "No registrado" : Model.Telefono)
+                    </li>
+                    <li class="list-group-item bg-light">
+                        <strong><i class="bi bi-envelope-fill me-2"></i>Correo:</strong> @(string.IsNullOrEmpty(Model.Email) ? "No registrado" : Model.Email)
+                    </li>
+                    <li class="list-group-item bg-light">
+                        <strong><i class="bi bi-cash me-2"></i>Saldo Pendiente:</strong>
+                        @if (Model.DeudaPendiente > 0)
+                        {
+                            <span class="text-danger fw-bold">$@Model.DeudaPendiente.ToString("0.00")</span>
+                            <br />
+
+                            <small class="text-danger"><i class="bi bi-info-circle"></i> ¡Cuidado! El cliente aún debe dinero.</small>
+                        }
+                        else
+                        {
+                            <span class="text-success fw-bold">Sin deudas</span>
+                        }
+                    </li>
+                </ul>
+
+                <div class="d-flex justify-content-center gap-3">
+                    <a asp-action="Index" class="btn btn-secondary px-4">
+                        <i class="bi bi-arrow-left me-2"></i> Cancelar
+                    </a>
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-danger px-4 fw-bold">
+                            <i class="bi bi-trash-fill me-2"></i> Eliminar Cliente
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,155 @@
+﻿@model RestauranteMVC.Models.ClienteDetallesViewModel
+
+@{
+    ViewData["Title"] = "Detalles del Cliente";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="fw-bold mb-0"><i class="bi bi-person-badge text-info me-2"></i>@Model.Nombre</h3>
+                    <div class="text-end">
+                        <span class="text-muted d-block small">Deuda Pendiente</span>
+                        <h3 class="@(Model.DeudaPendiente > 0 ? "text-danger" : "text-success") fw-bold mb-0">
+                            $@Model.DeudaPendiente.ToString("0.00")
+                        </h3>
+                    </div>
+                </div>
+
+                <p class="text-muted mb-1"><i class="bi bi-telephone me-2"></i>@(Model.Telefono ?? "Sin teléfono registrado")</p>
+                <p class="text-muted mb-0"><i class="bi bi-envelope me-2"></i>@(Model.Email ?? "Sin correo registrado")</p>
+
+                @if (Model.DeudaPendiente > 0 && Model.Nombre != "PÚBLICO GENERAL")
+                {
+                    <button type="button" class="btn btn-success mt-3" data-bs-toggle="modal" data-bs-target="#abonoModal">
+                        <i class="bi bi-cash-coin me-1"></i> Liquidar / Abonar a Deuda
+                    </button>
+                }
+            </div>
+        </div>
+
+        <h4 class="fw-bold mb-3"><i class="bi bi-card-list me-2"></i>Historial de Tickets con Deuda</h4>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Ticket</th>
+                                <th>Fecha</th>
+                                <th>Total de la Cuenta</th>
+                                <th>Pagó en su momento</th>
+                                <th class="text-danger">Deuda Generada</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.HistorialDeudas.Any())
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        <i class="bi bi-check-circle-fill text-success fs-4 d-block mb-2"></i>
+                                        El cliente no tiene tickets pendientes por pagar.
+                                    </td>
+                                </tr>
+                            }
+                            @foreach (var deuda in Model.HistorialDeudas)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-bold">
+                                        <a asp-controller="Pedidos" asp-action="Details" asp-route-id="@deuda.PedidoId">#@deuda.PedidoId</a>
+                                    </td>
+                                    <td>@deuda.Fecha.ToString("dd MMM yyyy")</td>
+                                    <td>$@deuda.Total.ToString("0.00")</td>
+                                    <td class="text-success">$@deuda.MontoPagado.ToString("0.00")</td>
+                                    <td class="text-danger fw-bold">$@deuda.DeudaGenerada.ToString("0.00")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <a asp-action="Index" class="btn btn-secondary px-4"><i class="bi bi-arrow-left me-2"></i>Regresar al Directorio</a>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE ABONO -->
+<div class="modal fade" id="abonoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Abonar a Deuda</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info text-center">
+                    Deuda actual: <strong class="fs-4" id="deudaActual">$@Model.DeudaPendiente.ToString("0.00")</strong>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Monto a abonar</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text">$</span>
+                        <input type="number" id="montoAbono" class="form-control" step="0.01" min="0.01" max="@Model.DeudaPendiente" placeholder="0.00" />
+                    </div>
+                    <div class="form-text">Máximo: $@Model.DeudaPendiente.ToString("0.00")</div>
+                </div>
+                <div id="mensajeAbono" class="alert d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success fw-bold" id="btnConfirmarAbono" disabled>
+                    <i class="bi bi-check-circle me-1"></i> Confirmar Abono
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var deudaMax = @Model.DeudaPendiente.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+            $("#montoAbono").on("input", function () {
+                var val = parseFloat($(this).val()) || 0;
+                $("#btnConfirmarAbono").prop("disabled", val <= 0 || val > deudaMax);
+            });
+
+            $("#btnConfirmarAbono").on("click", function () {
+                var monto = parseFloat($("#montoAbono").val());
+                if (!monto || monto <= 0 || monto > deudaMax) return;
+
+                var btn = $(this);
+                btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Procesando...');
+
+                $.ajax({
+                    url: '@Url.Action("Abonar", "Clientes", new { id = Model.Id })',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ Monto: monto }),
+                    success: function (result) {
+                        if (result.mensaje) {
+                            $("#mensajeAbono").removeClass("d-none alert-danger").addClass("alert-success").html('<i class="bi bi-check-circle-fill me-1"></i> ' + result.mensaje);
+                        }
+                        setTimeout(function () { location.reload(); }, 1500);
+                    },
+                    error: function (xhr) {
+                        var msg = "Error al procesar el abono.";
+                        try {
+                            var resp = JSON.parse(xhr.responseText);
+                            if (resp.mensaje) msg = resp.mensaje;
+                        } catch (e) { }
+                        $("#mensajeAbono").removeClass("d-none alert-success").addClass("alert-danger").html('<i class="bi bi-exclamation-triangle-fill me-1"></i> ' + msg);
+                        btn.prop("disabled", false).html('<i class="bi bi-check-circle me-1"></i> Confirmar Abono');
+                    }
+                });
+            });
+        });
+    </script>
+}

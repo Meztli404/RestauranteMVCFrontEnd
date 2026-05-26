@@ -1,0 +1,79 @@
+@model RestauranteMVC.Models.UsuarioUpdateViewModel
+
+@{
+    ViewData["Title"] = "Editar Empleado";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Editar Empleado</h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info py-2 mb-4">
+                    <i class="bi bi-info-circle me-1"></i> Editando a: <strong>@ViewBag.Email</strong>
+                </div>
+
+                @if (!string.IsNullOrEmpty(ViewBag.ImagenActual))
+                {
+                    <div class="text-center mb-4">
+                        <img src="@ViewBag.ApiServer@ViewBag.ImagenActual" alt="Foto actual"
+                             class="rounded-circle shadow border border-3 border-light"
+                             style="width: 120px; height: 120px; object-fit: cover;"
+                             onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                        <div class="text-center text-muted py-4 bg-light rounded-circle mx-auto border border-3 border-light d-flex align-items-center justify-content-center" style="width: 120px; height: 120px; display: none !important;">
+                            <i class="bi bi-person-fill fs-1"></i>
+                        </div>
+                        <p class="text-muted small mt-2">Foto de perfil actual</p>
+                    </div>
+                }
+
+                <form asp-action="Edit" asp-route-id="@ViewBag.Id" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="NombreCompleto" class="form-label fw-bold">Nombre Completo <span class="text-danger">*</span></label>
+                        <input asp-for="NombreCompleto" class="form-control" required />
+                        <span asp-validation-for="NombreCompleto" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Rol" class="form-label fw-bold">Rol <span class="text-danger">*</span></label>
+                        <select asp-for="Rol" class="form-select">
+                            <option value="Mesero">Mesero</option>
+                            <option value="Administrador">Administrador</option>
+                        </select>
+                        <span asp-validation-for="Rol" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Estado</label>
+                        <div class="form-check form-switch fs-5">
+                            <input class="form-check-input" type="checkbox" asp-for="Activo">
+                            <label class="form-check-label ms-2" asp-for="Activo">
+                                @(Model.Activo ? "Activo" : "Inactivo")
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Imagen" class="form-label fw-bold">Cambiar Foto de Perfil</label>
+                        <input asp-for="Imagen" class="form-control" type="file" accept="image/png, image/jpeg, image/jpg" />
+                        <div class="form-text text-muted">Opcional. Dejar vacío para conservar la imagen actual. Formatos: PNG, JPG, JPEG.</div>
+                        <span asp-validation-for="Imagen" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-warning fw-bold px-4">
+                            <i class="bi bi-save me-1"></i> Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

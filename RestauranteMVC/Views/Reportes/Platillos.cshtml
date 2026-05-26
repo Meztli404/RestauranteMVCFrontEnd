@@ -1,0 +1,115 @@
+@model RestauranteMVC.Models.ReportePlatillosViewModel
+@{
+    ViewData["Title"] = "Reporte de Platillos";
+    var inicioHoy = DateTime.Now.ToString("yyyy-MM-01");
+    var finHoy = DateTime.Now.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2 class="fw-bold"><i class="bi bi-egg-fried me-2 text-warning"></i>Reporte de Platillos</h2>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<div class="card shadow-sm border-0 mb-4 p-3 bg-light">
+    <form method="get" class="m-0">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label fw-bold">Fecha Inicio</label>
+                <input type="date" name="inicio" class="form-control" value="@(Model.FechaInicio ?? inicioHoy)" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label fw-bold">Fecha Fin</label>
+                <input type="date" name="fin" class="form-control" value="@(Model.FechaFin ?? finHoy)" />
+            </div>
+            <div class="col-sm-4">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search me-1"></i>Consultar</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@if (Model.Platillos.Any())
+{
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0 align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-4">Platillo</th>
+                                    <th>Categoría</th>
+                                    <th class="text-center">Cantidad Vendida</th>
+                                    <th class="text-end pe-4">Total Generado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in Model.Platillos)
+                                {
+                                    <tr>
+                                        <td class="ps-4 fw-bold">@p.Platillo</td>
+                                        <td><span class="badge bg-info text-dark">@p.Categoria</span></td>
+                                        <td class="text-center fw-bold">@p.CantidadVendida</td>
+                                        <td class="text-end pe-4 text-success fw-bold">$@p.TotalGenerado.ToString("0.00")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white pt-3 pb-2 border-0">
+                    <h5 class="fw-bold"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Más Vendidos</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="platillosReporteChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-info text-center py-4 fs-5">
+        <i class="bi bi-info-circle me-2"></i> No hay datos de platillos vendidos en el período seleccionado.
+    </div>
+}
+
+@section Scripts {
+    @if (Model.Platillos.Any())
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            var platillosData = @Html.Raw(Json.Serialize(Model.Platillos));
+
+            var labels = platillosData.map(function(p) { return p.platillo; });
+            var data = platillosData.map(function(p) { return p.cantidadVendida; });
+
+            var ctx = document.getElementById('platillosReporteChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#198754', '#ffc107', '#0dcaf0', '#dc3545', '#6c757d', '#0d6efd', '#fd7e14', '#20c997', '#e83e8c', '#6610f2']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12 } }
+                    }
+                }
+            });
+        </script>
+    }
+}

@@ -1,0 +1,102 @@
+@model IEnumerable<RestauranteMVC.Models.UsuarioViewModel>
+
+@{
+    ViewData["Title"] = "Gestión de Usuarios";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2 class="fw-bold"><i class="bi bi-person-gear me-2 text-primary"></i>Empleados del Sistema</h2>
+    <a asp-action="Create" class="btn btn-primary shadow-sm fw-bold">
+        <i class="bi bi-person-plus me-1"></i> Nuevo Empleado
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+@if (TempData["ErrorDelete"] != null)
+{
+    <div class="alert alert-warning">@TempData["ErrorDelete"]</div>
+}
+@if (TempData["SuccessDelete"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessDelete"]</div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0 align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-4" style="width: 60px;">Foto</th>
+                        <th>Nombre Completo</th>
+                        <th>Correo Electrónico</th>
+                        <th>Rol</th>
+                        <th>Estado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No hay empleados registrados.</td>
+                        </tr>
+                    }
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="rounded-circle overflow-hidden bg-light d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                                    @if (!string.IsNullOrEmpty(item.ImagenUrl))
+                                    {
+                                        <img src="@ViewBag.ApiServer@item.ImagenUrl" alt="@item.NombreCompleto"
+                                             style="width: 45px; height: 45px; object-fit: cover;"
+                                             onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                        <i class="bi bi-person-fill text-secondary fs-4" style="display:none;"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-person-fill text-secondary fs-4"></i>
+                                    }
+                                </div>
+                            </td>
+                            <td class="fw-bold">@item.NombreCompleto</td>
+                            <td>@item.Email</td>
+                            <td>
+                                <span class="badge @(item.Rol == "Administrador" ? "bg-danger" : "bg-info text-dark")">
+                                    @item.Rol
+                                </span>
+                            </td>
+                            <td>
+                                @if (item.Activo)
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Activo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i>Inactivo</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-info" title="Ver detalle">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

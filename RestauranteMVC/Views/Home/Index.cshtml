@@ -1,0 +1,202 @@
+﻿@model RestauranteMVC.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Panel Principal";
+}
+
+<div class="text-center mb-5 mt-4">
+    <h1 class="display-5 fw-bold text-dark">Bienvenido, @ViewBag.NombreUsuario</h1>
+    <p class="lead text-muted">
+        Nivel de acceso: <span class="badge bg-primary fs-6">@ViewBag.Rol</span>
+    </p>
+</div>
+
+<!-- ACCESOS RÁPIDOS -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4 mb-5">
+    <div class="col">
+        <a asp-controller="Pedidos" asp-action="Index" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 card-hover bg-primary text-white text-center p-4">
+                <i class="bi bi-receipt-cutoff display-4 mb-2"></i>
+                <h4 class="fw-bold">Pedidos</h4>
+                <small class="opacity-75">Tomar o revisar órdenes</small>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a asp-controller="Platillos" asp-action="Index" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 card-hover bg-success text-white text-center p-4">
+                <i class="bi bi-egg-fried display-4 mb-2"></i>
+                <h4 class="fw-bold">Menú</h4>
+                <small class="opacity-75">Catálogo de platillos</small>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a asp-controller="Clientes" asp-action="Index" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 card-hover bg-info text-white text-center p-4">
+                <i class="bi bi-people-fill display-4 mb-2"></i>
+                <h4 class="fw-bold">Clientes</h4>
+                <small class="opacity-75">Directorio y saldos</small>
+            </div>
+        </a>
+    </div>
+    @if (ViewBag.Rol == "Administrador")
+    {
+        <div class="col">
+            <a asp-controller="Ventas" asp-action="Index" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 card-hover bg-warning text-dark text-center p-4">
+                    <i class="bi bi-cash-stack display-4 mb-2"></i>
+                    <h4 class="fw-bold">Caja</h4>
+                    <small class="opacity-75">Corte y cobros</small>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+@if (ViewBag.ErrorApi != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> @ViewBag.ErrorApi
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ESTADÍSTICAS Y GRÁFICAS -->
+@if (ViewBag.Rol == "Administrador" && Model != null)
+{
+    <hr class="mb-5" />
+    <h3 class="fw-bold mb-4"><i class="bi bi-graph-up-arrow text-primary me-2"></i> Resumen del Negocio</h3>
+
+    <!-- KPIs -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-success border-4">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Ventas del Mes</h6>
+                    <h2 class="text-success fw-bold mb-0">$@Model.Kpis.VentasDelMes.ToString("0.00")</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-primary border-4">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Pedidos de Hoy</h6>
+                    <h2 class="text-primary fw-bold mb-0">@Model.Kpis.PedidosHoy <small class="text-muted fs-6">órdenes</small></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-danger border-4">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Cuentas por Cobrar (Deuda)</h6>
+                    <h2 class="text-danger fw-bold mb-0">$@Model.Kpis.DeudaPorCobrar.ToString("0.00")</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficas -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white pt-3 pb-2 border-0">
+                    <h5 class="fw-bold"><i class="bi bi-bar-chart-fill text-primary"></i> Ingresos de los Últimos 7 Días</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.GraficaVentas.Any())
+                    {
+                        <canvas id="ventasChart" height="100"></canvas>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-bar-chart display-3 d-block mb-2"></i>
+                            <span>No hay ventas registradas en los últimos 7 días.</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white pt-3 pb-2 border-0">
+                    <h5 class="fw-bold"><i class="bi bi-pie-chart-fill text-warning"></i> Top 5 Platillos</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.GraficaPlatillos.Any())
+                    {
+                        <canvas id="platillosChart"></canvas>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-pie-chart display-3 d-block mb-2"></i>
+                            <span>No hay platillos vendidos aún.</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (ViewBag.Rol == "Administrador" && Model != null)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            var ventasData = @Html.Raw(Json.Serialize(Model.GraficaVentas ?? new List<RestauranteMVC.Models.GraficaVenta>()));
+            var platillosData = @Html.Raw(Json.Serialize(Model.GraficaPlatillos ?? new List<RestauranteMVC.Models.GraficaPlatillo>()));
+
+            if (!Array.isArray(ventasData)) ventasData = [];
+            if (!Array.isArray(platillosData)) platillosData = [];
+
+            console.log("Datos de Ventas cargados:", ventasData);
+            console.log("Datos de Platillos cargados:", platillosData);
+
+            if (typeof Chart === 'undefined') {
+                console.error("Chart.js no se cargó desde la CDN.");
+            } else {
+                if (ventasData.length > 0) {
+                    var ctxVentas = document.getElementById('ventasChart');
+                    if (ctxVentas) {
+                        ctxVentas = ctxVentas.getContext('2d');
+                        new Chart(ctxVentas, {
+                            type: 'bar',
+                            data: {
+                                labels: ventasData.map(function(v) { return v.fecha || v.Fecha; }),
+                                datasets: [{
+                                    label: 'Ingresos ($)',
+                                    data: ventasData.map(function(v) { return v.total || v.Total; }),
+                                    backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                                    borderColor: 'rgba(13, 110, 253, 1)',
+                                    borderWidth: 1,
+                                    borderRadius: 4
+                                }]
+                            },
+                            options: { responsive: true, scales: { y: { beginAtZero: true } } }
+                        });
+                    }
+                }
+
+                if (platillosData.length > 0) {
+                    var ctxPlatillos = document.getElementById('platillosChart');
+                    if (ctxPlatillos) {
+                        ctxPlatillos = ctxPlatillos.getContext('2d');
+                        new Chart(ctxPlatillos, {
+                            type: 'doughnut',
+                            data: {
+                                labels: platillosData.map(function(p) { return p.platillo || p.Platillo; }),
+                                datasets: [{
+                                    data: platillosData.map(function(p) { return p.cantidad || p.Cantidad; }),
+                                    backgroundColor: ['#198754', '#ffc107', '#0dcaf0', '#dc3545', '#6c757d']
+                                }]
+                            },
+                            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+                        });
+                    }
+                }
+            }
+        </script>
+    }
+}

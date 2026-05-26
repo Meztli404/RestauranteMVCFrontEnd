@@ -1,0 +1,217 @@
+﻿@model RestauranteMVC.Models.PedidoViewModel
+
+@{
+    ViewData["Title"] = "Detalle del Pedido";
+    string badgeColor = Model.Estado switch
+    {
+        "Pendiente" => "bg-warning text-dark",
+        "Preparando" => "bg-primary",
+        "Servido" => "bg-info text-dark",
+        "Pagado" => "bg-success",
+        "Cancelado" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+                <h4 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>Orden #@Model.Id</h4>
+                <span class="badge @badgeColor fs-6">@Model.Estado</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <span class="text-muted d-block small">Ubicación</span>
+                        <span class="fw-bold fs-5">@Model.Mesa</span>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted d-block small">Cliente</span>
+                        <span class="fw-bold">@(string.IsNullOrEmpty(Model.ClienteNombre) ? "Público General" : Model.ClienteNombre)</span>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted d-block small">Fecha y Hora</span>
+                        <span class="fw-bold">@Model.FechaHora.ToString("dd MMM yyyy - hh:mm tt")</span>
+                    </div>
+                </div>
+
+                <h5 class="fw-bold mb-3"><i class="bi bi-list-check me-2"></i>Artículos de la Orden</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Platillo</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-end">Precio Unitario</th>
+                                <th class="text-end">Subtotal</th>
+                                <th>Notas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Detalles.Any())
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center py-3 text-muted">No hay artículos registrados.</td>
+                                </tr>
+                            }
+                            @foreach (var det in Model.Detalles)
+                            {
+                                <tr>
+                                    <td>@det.Id</td>
+                                    <td class="fw-bold">@det.PlatilloNombre</td>
+                                    <td class="text-center">@det.Cantidad</td>
+                                    <td class="text-end">$@det.PrecioUnitario.ToString("0.00")</td>
+                                    <td class="text-end text-success fw-bold">$@det.Subtotal.ToString("0.00")</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(det.Notas))
+                                        {
+                                            <span class="badge bg-warning text-dark">@det.Notas</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-active">
+                                <td colspan="4" class="text-end fw-bold fs-5">Total:</td>
+                                <td class="text-end fw-bold fs-5 text-success">$@Model.Total.ToString("0.00")</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between gap-2 mt-4">
+                    <a asp-action="Index" class="btn btn-secondary px-4">
+                        <i class="bi bi-arrow-left me-1"></i> Volver a Pedidos
+                    </a>
+
+                    @if (Model.Estado != "Pagado" && Model.Estado != "Cancelado")
+                    {
+                        if (Model.Estado == "Pendiente")
+                        {
+                            <form asp-action="CambiarEstado" method="post">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="nuevoEstado" value="Preparando" />
+                                <button type="submit" class="btn btn-primary px-4 fw-bold">
+                                    <i class="bi bi-fire me-1"></i> Marcar como Preparando
+                                </button>
+                            </form>
+                        }
+                        else if (Model.Estado == "Preparando")
+                        {
+                            <form asp-action="CambiarEstado" method="post">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="nuevoEstado" value="Servido" />
+                                <button type="submit" class="btn btn-info text-white px-4 fw-bold">
+                                    <i class="bi bi-bell me-1"></i> Marcar como Servido
+                                </button>
+                            </form>
+                        }
+                        else if (Model.Estado == "Servido")
+                        {
+                            <a asp-controller="Ventas" asp-action="Cobrar" asp-route-pedidoId="@Model.Id" class="btn btn-success px-4 fw-bold">
+                                <i class="bi bi-cash me-1"></i> Ir a Cobrar
+                            </a>
+                        }
+                    }
+                    else if (Model.Estado == "Pagado" && Model.Venta != null && Model.Venta.DeudaRestante > 0 && Model.ClienteNombre != "PÚBLICO GENERAL")
+                    {
+                        <button type="button" class="btn btn-danger px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#pagarDeudaModal">
+                            <i class="bi bi-cash-coin me-1"></i> Pagar Deuda Restante ($@Model.Venta.DeudaRestante.ToString("0.00"))
+                        </button>
+                    }
+
+                    @if (User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value == "Administrador")
+                    {
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger px-4">
+                            <i class="bi bi-trash me-1"></i> Eliminar
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var deudaMax = @(Model.Venta?.DeudaRestante.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "0");
+
+            $("#montoDeudaPedido").on("input", function () {
+                var val = parseFloat($(this).val()) || 0;
+                $("#btnPagarDeuda").prop("disabled", val <= 0 || val > deudaMax);
+            });
+
+            $("#btnPagarDeuda").on("click", function () {
+                var monto = parseFloat($("#montoDeudaPedido").val());
+                if (!monto || monto <= 0 || monto > deudaMax) return;
+
+                var btn = $(this);
+                btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Procesando...');
+
+                $.ajax({
+                    url: '/Clientes/Abonar/@Model.ClienteId',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ Monto: monto }),
+                    success: function (result) {
+                        if (result.mensaje) {
+                            $("#mensajePagoDeuda").removeClass("d-none alert-danger").addClass("alert-success").html('<i class="bi bi-check-circle-fill me-1"></i> ' + result.mensaje);
+                        }
+                        setTimeout(function () { location.reload(); }, 1500);
+                    },
+                    error: function (xhr) {
+                        var msg = "Error al procesar el pago.";
+                        try {
+                            var resp = JSON.parse(xhr.responseText);
+                            if (resp.mensaje) msg = resp.mensaje;
+                        } catch (e) { }
+                        $("#mensajePagoDeuda").removeClass("d-none alert-success").addClass("alert-danger").html('<i class="bi bi-exclamation-triangle-fill me-1"></i> ' + msg);
+                        btn.prop("disabled", false).html('<i class="bi bi-check-circle me-1"></i> Pagar Deuda');
+                    }
+                });
+            });
+        });
+    </script>
+}
+
+<!-- MODAL PAGAR DEUDA DESDE PEDIDO -->
+<div class="modal fade" id="pagarDeudaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Pagar Deuda Restante</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1">Pedido <strong>#@Model.Id</strong> — <strong>@Model.ClienteNombre</strong></p>
+                <div class="alert alert-warning text-center">
+                    Deuda pendiente de este ticket: <strong class="fs-4" id="deudaTicket">$@(Model.Venta?.DeudaRestante.ToString("0.00") ?? "0.00")</strong>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Monto a pagar</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text">$</span>
+                        <input type="number" id="montoDeudaPedido" class="form-control" step="0.01" min="0.01" max="@(Model.Venta?.DeudaRestante ?? 0)" placeholder="0.00" />
+                    </div>
+                    <div class="form-text">Máximo: $@(Model.Venta?.DeudaRestante.ToString("0.00") ?? "0.00")</div>
+                </div>
+                <div id="mensajePagoDeuda" class="alert d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger fw-bold" id="btnPagarDeuda" disabled>
+                    <i class="bi bi-check-circle me-1"></i> Pagar Deuda
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

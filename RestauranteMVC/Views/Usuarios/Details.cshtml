@@ -1,0 +1,98 @@
+@model RestauranteMVC.Models.UsuarioViewModel
+
+@{
+    ViewData["Title"] = "Detalle del Empleado";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0 rounded-3 overflow-hidden">
+                <div class="row g-0">
+                    <div class="col-md-5 bg-light d-flex align-items-center justify-content-center p-4 border-end">
+                        @if (!string.IsNullOrEmpty(Model.ImagenUrl))
+                        {
+                            <img src="@ViewBag.ApiServer@Model.ImagenUrl"
+                                 alt="@Model.NombreCompleto"
+                                 class="img-fluid rounded-circle shadow"
+                                 style="max-height: 280px; width: 280px; height: 280px; object-fit: cover;"
+                                 onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div class="text-center text-muted py-5 bg-white rounded-circle shadow d-flex align-items-center justify-content-center mx-auto" style="width: 280px; height: 280px; display: none !important;">
+                                <i class="bi bi-person-fill display-1"></i>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center text-muted py-5 bg-white rounded-circle shadow d-flex align-items-center justify-content-center mx-auto" style="width: 280px; height: 280px;">
+                                <i class="bi bi-person-fill display-1"></i>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="col-md-7">
+                        <div class="card-body p-5">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <span class="badge @(Model.Rol == "Administrador" ? "bg-danger" : "bg-info text-dark") mb-2 fs-6">@Model.Rol</span>
+                                    <h2 class="card-title fw-bold mb-0">@Model.NombreCompleto</h2>
+                                </div>
+                                @if (Model.Activo)
+                                {
+                                    <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-check-circle me-1"></i> Activo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary fs-6 px-3 py-2"><i class="bi bi-x-circle me-1"></i> Inactivo</span>
+                                }
+                            </div>
+
+                            <hr />
+
+                            <div class="mt-4">
+                                <h5 class="fw-bold text-muted">Correo Electrónico</h5>
+                                <p class="fs-5">
+                                    <i class="bi bi-envelope me-2 text-primary"></i>@Model.Email
+                                </p>
+                            </div>
+
+                            <div class="mt-4">
+                                <h5 class="fw-bold text-muted">Rol en el Sistema</h5>
+                                <p class="fs-5">
+                                    <i class="bi bi-shield-check me-2 @(Model.Rol == "Administrador" ? "text-danger" : "text-info")"></i>@Model.Rol
+                                </p>
+                            </div>
+
+                            <div class="mt-4">
+                                <h5 class="fw-bold text-muted">Estado de la Cuenta</h5>
+                                @if (Model.Activo)
+                                {
+                                    <div class="alert alert-success d-inline-block px-4 py-2 mt-2 shadow-sm">
+                                        <i class="bi bi-unlock-fill me-2"></i> <strong>Cuenta activa</strong> — Puede iniciar sesión
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-secondary d-inline-block px-4 py-2 mt-2 shadow-sm">
+                                        <i class="bi bi-lock-fill me-2"></i> <strong>Cuenta desactivada</strong> — No puede iniciar sesión
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="mt-5 d-flex gap-2">
+                                <a asp-action="Index" class="btn btn-outline-secondary btn-lg flex-grow-1">
+                                    <i class="bi bi-arrow-left me-2"></i> Regresar
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-lg flex-grow-1">
+                                    <i class="bi bi-pencil me-2"></i> Editar Empleado
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-lg">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

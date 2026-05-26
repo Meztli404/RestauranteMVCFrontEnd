@@ -1,0 +1,168 @@
+@model List<RestauranteMVC.Models.DeudaPendienteViewModel>
+@{
+    ViewData["Title"] = "Deudas Pendientes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2 class="fw-bold"><i class="bi bi-currency-dollar me-2 text-danger"></i>Deudas Pendientes</h2>
+    <span class="badge bg-danger fs-6">Total: @Model.Sum(d => d.DeudaPendiente).ToString("$0.00")</span>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-success text-center py-5">
+        <i class="bi bi-check-circle-fill fs-1 d-block mb-3 text-success"></i>
+        <h4>No hay deudas pendientes</h4>
+        <p class="mb-0 text-muted">Todos los clientes están al corriente con sus pagos.</p>
+    </div>
+}
+
+@foreach (var cliente in Model)
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-person-circle me-2"></i>@cliente.Nombre</h5>
+            <div class="text-end">
+                <span class="small text-muted d-block">Deuda Total</span>
+                <span class="fw-bold fs-5 text-danger">$@cliente.DeudaPendiente.ToString("0.00")</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Ticket</th>
+                            <th>Fecha</th>
+                            <th>Total</th>
+                            <th>Pagado</th>
+                            <th class="text-danger">Deuda</th>
+                            <th class="pe-4">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ticket in cliente.Tickets)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold">
+                                    <a asp-controller="Pedidos" asp-action="Details" asp-route-id="@ticket.PedidoId">#@ticket.PedidoId</a>
+                                </td>
+                                <td>@ticket.Fecha.ToString("dd MMM yyyy")</td>
+                                <td>$@ticket.Total.ToString("0.00")</td>
+                                <td class="text-success">$@ticket.MontoPagado.ToString("0.00")</td>
+                                <td class="text-danger fw-bold">$@ticket.DeudaGenerada.ToString("0.00")</td>
+                                <td class="pe-4">
+                                    <a asp-controller="Pedidos" asp-action="Details" asp-route-id="@ticket.PedidoId" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye me-1"></i>Ver Pedido
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-end py-2">
+            <button type="button" class="btn btn-success btn-sm px-3 abonar-btn"
+                    data-cliente-id="@cliente.Id"
+                    data-cliente-nombre="@cliente.Nombre"
+                    data-deuda="@cliente.DeudaPendiente">
+                <i class="bi bi-cash-coin me-1"></i> Abonar / Liquidar Deuda
+            </button>
+        </div>
+    </div>
+}
+
+<!-- MODAL DE ABONO (reutilizado) -->
+<div class="modal fade" id="abonoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Abonar a Deuda</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold mb-3" id="modalClienteNombre"></h6>
+                <div class="alert alert-info text-center">
+                    Deuda actual: <strong class="fs-4" id="deudaActual">$0.00</strong>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Monto a abonar</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text">$</span>
+                        <input type="number" id="montoAbono" class="form-control" step="0.01" min="0.01" placeholder="0.00" />
+                    </div>
+                    <div class="form-text" id="maxDeudaText">Máximo: $0.00</div>
+                </div>
+                <div id="mensajeAbono" class="alert d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success fw-bold" id="btnConfirmarAbono" disabled>
+                    <i class="bi bi-check-circle me-1"></i> Confirmar Abono
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var clienteIdActual = 0;
+            var deudaMax = 0;
+
+            $(".abonar-btn").on("click", function () {
+                clienteIdActual = $(this).data("cliente-id");
+                deudaMax = parseFloat($(this).data("deuda"));
+                $("#modalClienteNombre").text($(this).data("cliente-nombre"));
+                $("#deudaActual").text("$" + deudaMax.toFixed(2));
+                $("#maxDeudaText").text("Máximo: $" + deudaMax.toFixed(2));
+                $("#montoAbono").val("").attr("max", deudaMax);
+                $("#mensajeAbono").addClass("d-none");
+                $("#btnConfirmarAbono").prop("disabled", true).html('<i class="bi bi-check-circle me-1"></i> Confirmar Abono');
+                $("#abonoModal").modal("show");
+            });
+
+            $("#montoAbono").on("input", function () {
+                var val = parseFloat($(this).val()) || 0;
+                $("#btnConfirmarAbono").prop("disabled", val <= 0 || val > deudaMax);
+            });
+
+            $("#btnConfirmarAbono").on("click", function () {
+                var monto = parseFloat($("#montoAbono").val());
+                if (!monto || monto <= 0 || monto > deudaMax) return;
+
+                var btn = $(this);
+                btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Procesando...');
+
+                $.ajax({
+                    url: '/Clientes/Abonar/' + clienteIdActual,
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ Monto: monto }),
+                    success: function (result) {
+                        if (result.mensaje) {
+                            $("#mensajeAbono").removeClass("d-none alert-danger").addClass("alert-success").html('<i class="bi bi-check-circle-fill me-1"></i> ' + result.mensaje);
+                        }
+                        setTimeout(function () { location.reload(); }, 1500);
+                    },
+                    error: function (xhr) {
+                        var msg = "Error al procesar el abono.";
+                        try {
+                            var resp = JSON.parse(xhr.responseText);
+                            if (resp.mensaje) msg = resp.mensaje;
+                        } catch (e) { }
+                        $("#mensajeAbono").removeClass("d-none alert-success").addClass("alert-danger").html('<i class="bi bi-exclamation-triangle-fill me-1"></i> ' + msg);
+                        btn.prop("disabled", false).html('<i class="bi bi-check-circle me-1"></i> Confirmar Abono');
+                    }
+                });
+            });
+        });
+    </script>
+}

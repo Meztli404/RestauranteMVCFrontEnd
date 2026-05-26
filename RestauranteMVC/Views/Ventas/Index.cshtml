@@ -1,0 +1,170 @@
+﻿@model RestauranteMVC.Models.CorteCajaViewModel
+
+@{
+    ViewData["Title"] = "Corte de Caja";
+    var hoy = DateTime.Now.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2 class="fw-bold"><i class="bi bi-cash-stack me-2 text-success"></i>Corte de Caja y Ventas</h2>
+    <div class="bg-success text-white px-4 py-2 rounded shadow-sm">
+        <span class="fs-5">Ingreso Real en Caja:</span>
+        <span class="fs-4 fw-bold ms-2">$@Model.IngresoRealCaja.ToString("0.00")</span>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 mb-4 p-3 bg-light">
+    <form method="get" class="m-0">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label fw-bold">Fecha Inicio</label>
+                <input type="date" name="inicio" class="form-control" value="@hoy" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label fw-bold">Fecha Fin</label>
+                <input type="date" name="fin" class="form-control" value="@hoy" />
+            </div>
+            <div class="col-sm-4">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search me-1"></i> Consultar</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-success border-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase fw-bold">Efectivo Cobrado</h6>
+                <h4 class="text-success fw-bold mb-0">$@Model.TotalVentasNeto.ToString("0.00")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-primary border-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase fw-bold">Cobro de Deudas</h6>
+                <h4 class="text-primary fw-bold mb-0">$@Model.TotalAbonos.ToString("0.00")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-warning border-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase fw-bold">Cambio Devuelto</h6>
+                <h4 class="text-warning fw-bold mb-0">$@Model.TotalCambio.ToString("0.00")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-info border-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase fw-bold">Total en Caja</h6>
+                <h4 class="text-info fw-bold mb-0">$@Model.IngresoRealCaja.ToString("0.00")</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>Ventas Realizadas</h5>
+        <span class="badge bg-light text-dark fs-6">@Model.Ventas.Count ventas</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0 align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-4">Ticket de Orden</th>
+                        <th>Fecha y Hora</th>
+                        <th>Mesa / Ubicación</th>
+                        <th>Total de la Cuenta</th>
+                        <th>Pago Recibido</th>
+                        <th>Deuda</th>
+                        <th>Cambio Devuelto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Ventas.Any())
+                    {
+                        <tr><td colspan="7" class="text-center py-4 text-muted">Aún no hay ventas registradas.</td></tr>
+                    }
+                    @foreach (var item in Model.Ventas)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <a asp-controller="Pedidos" asp-action="Details" asp-route-id="@item.PedidoId" class="btn btn-sm btn-outline-primary shadow-sm fw-bold">
+                                    <i class="bi bi-receipt me-1"></i> Ver Orden #@item.PedidoId
+                                </a>
+                            </td>
+                            <td>@item.Fecha.ToString("dd MMM yyyy - hh:mm tt")</td>
+                            <td><span class="badge bg-secondary">@item.Mesa</span></td>
+                            <td class="fw-bold text-dark">$@item.Total.ToString("0.00")</td>
+                            <td>
+                                <span class="text-success fw-bold">$@item.Neto.ToString("0.00")</span>
+                            </td>
+                            <td>
+                                @if (item.Deuda > 0)
+                                {
+                                    <span class="text-danger fw-bold">$@item.Deuda.ToString("0.00")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>$@item.Cambio.ToString("0.00")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (Model.Abonos.Any())
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-cash-coin me-2"></i>Abonos Registrados</h5>
+            <span class="badge bg-light text-dark fs-6">Total: $@Model.TotalAbonos.ToString("0.00")</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0 align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th class="ps-4">Cliente</th>
+                            <th>Ticket Asociado</th>
+                            <th>Monto Abonado</th>
+                            <th>Fecha y Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var abono in Model.Abonos)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold">@abono.ClienteNombre</td>
+                                <td>
+                                    @if (abono.PedidoId.HasValue)
+                                    {
+                                        <a asp-controller="Pedidos" asp-action="Details" asp-route-id="@abono.PedidoId" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-receipt me-1"></i> #@abono.PedidoId
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td class="text-success fw-bold">$@abono.Monto.ToString("0.00")</td>
+                                <td>@abono.Fecha.ToString("dd MMM yyyy - hh:mm tt")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,193 @@
+@model RestauranteMVC.Models.ReporteFinancieroViewModel
+@{
+    ViewData["Title"] = "Reportes Financieros";
+    var inicioHoy = DateTime.Now.ToString("yyyy-MM-01");
+    var finHoy = DateTime.Now.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2 class="fw-bold"><i class="bi bi-graph-up-arrow me-2 text-success"></i>Reportes Financieros</h2>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card shadow-sm border-0 mb-4 p-3 bg-light">
+    <form method="get" class="m-0">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label fw-bold">Fecha Inicio</label>
+                <input type="date" name="inicio" class="form-control" value="@(Model.FechaInicio ?? inicioHoy)" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label fw-bold">Fecha Fin</label>
+                <input type="date" name="fin" class="form-control" value="@(Model.FechaFin ?? finHoy)" />
+            </div>
+            <div class="col-sm-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search me-1"></i>Consultar</button>
+                <a asp-action="DescargarExcel" asp-route-inicio="@Model.FechaInicio" asp-route-fin="@Model.FechaFin" class="btn btn-success px-4">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+@if (Model.Resumen != null)
+{
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-success border-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Ingresos por Ventas</h6>
+                    <h3 class="text-success fw-bold mb-0">$@Model.Resumen.TotalIngresosVentas.ToString("0.00")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-primary border-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Cobro de Deudas</h6>
+                    <h3 class="text-primary fw-bold mb-0">$@Model.Resumen.TotalAbonos.ToString("0.00")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-warning border-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Ingresos Totales</h6>
+                    <h3 class="text-warning fw-bold mb-0">$@Model.Resumen.TotalIngresos.ToString("0.00")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-info border-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Ventas Realizadas</h6>
+                    <h3 class="text-info fw-bold mb-0">@Model.Resumen.TotalVentas</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-danger border-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Deuda Generada</h6>
+                    <h3 class="text-danger fw-bold mb-0">$@Model.Resumen.TotalDeudaGenerada.ToString("0.00")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-secondary border-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Cambio Devuelto</h6>
+                    <h3 class="text-secondary fw-bold mb-0">$@Model.Resumen.TotalCambioDevuelto.ToString("0.00")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white pt-3 pb-2 border-0">
+                    <h5 class="fw-bold"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Ingresos por Día</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.VentasPorDia.Any())
+                    {
+                        <canvas id="reporteVentasChart" height="80"></canvas>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted">No hay datos en el período seleccionado.</div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white pt-3 pb-2 border-0">
+                    <h5 class="fw-bold"><i class="bi bi-pie-chart-fill text-success me-2"></i>Resumen</h5>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center">
+                    <canvas id="reporteResumenChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0 align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="ps-4">Fecha</th>
+                            <th>Ingresos</th>
+                            <th>Órdenes</th>
+                            <th class="pe-4">Promedio por Venta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var dia in Model.VentasPorDia)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold">@dia.Fecha</td>
+                                <td class="text-success fw-bold">$@dia.Ingresos.ToString("0.00")</td>
+                                <td>@dia.Cantidad</td>
+                                <td class="pe-4">$@(dia.Cantidad > 0 ? (dia.Ingresos / dia.Cantidad).ToString("0.00") : "0.00")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.VentasPorDia.Any())
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            var ventasData = @Html.Raw(Json.Serialize(Model.VentasPorDia));
+
+            var ctx = document.getElementById('reporteVentasChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ventasData.map(function(v) { return v.fecha; }),
+                    datasets: [{
+                        label: 'Ingresos ($)',
+                        data: ventasData.map(function(v) { return v.ingresos; }),
+                        backgroundColor: 'rgba(25, 135, 84, 0.7)',
+                        borderColor: 'rgba(25, 135, 84, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            });
+
+            var totalIngresosVentas = @Model.Resumen.TotalIngresosVentas;
+            var totalAbonos = @Model.Resumen.TotalAbonos;
+            var totalDeuda = @Model.Resumen.TotalDeudaGenerada;
+            var totalCambio = @Model.Resumen.TotalCambioDevuelto;
+
+            var ctx2 = document.getElementById('reporteResumenChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ingresos Ventas', 'Cobro Deudas', 'Deuda Generada', 'Cambio'],
+                    datasets: [{
+                        data: [totalIngresosVentas, totalAbonos, totalDeuda, totalCambio],
+                        backgroundColor: ['#198754', '#0d6efd', '#ffc107', '#0dcaf0']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        </script>
+    }
+}

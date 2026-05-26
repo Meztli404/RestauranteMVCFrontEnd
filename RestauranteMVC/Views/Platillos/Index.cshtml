@@ -1,0 +1,156 @@
+﻿@model IEnumerable<RestauranteMVC.Models.PlatilloViewModel>
+
+@{
+    ViewData["Title"] = "Menú de Platillos";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2 class="fw-bold"><i class="bi bi-card-list me-2"></i>Menú del Restaurante</h2>
+
+    @if (User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value == "Administrador")
+    {
+        <a asp-action="Create" class="btn btn-primary shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Nuevo Platillo
+        </a>
+    }
+</div>
+
+<!-- SECCIÓN DE FILTROS -->
+<div class="card shadow-sm border-0 mb-4 p-3 bg-light">
+    <form asp-action="Index" method="get" class="m-0">
+        <div class="row g-3 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-bold text-secondary"><i class="bi bi-funnel"></i> Filtrar Categoría:</label>
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <select name="categoria" class="form-select">
+                    <option value="">Todas las categorías</option>
+                    <option value="Bebidas" selected="@(ViewBag.CategoriaActual == "Bebidas" ? "selected" : null)">Bebidas</option>
+                    <option value="Entradas" selected="@(ViewBag.CategoriaActual == "Entradas" ? "selected" : null)">Entradas</option>
+                    <option value="Platos Fuertes" selected="@(ViewBag.CategoriaActual == "Platos Fuertes" ? "selected" : null)">Platos Fuertes</option>
+                    <option value="Postres" selected="@(ViewBag.CategoriaActual == "Postres" ? "selected" : null)">Postres</option>
+                    <option value="Extras" selected="@(ViewBag.CategoriaActual == "Extras" ? "selected" : null)">Extras</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-secondary px-4">Filtrar</button>
+                @if (!string.IsNullOrEmpty(ViewBag.CategoriaActual))
+                {
+                    <a asp-action="Index" class="btn btn-outline-danger ms-2">Limpiar</a>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+@if (TempData["ErrorDelete"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorDelete"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0 align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-4">Imagen</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Estado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No hay platillos registrados en esta categoría.
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                @if (!string.IsNullOrEmpty(item.ImagenUrl))
+                                {
+                                    <img src="@ViewBag.ApiServer@item.ImagenUrl"
+                                         alt="@item.Nombre"
+                                         class="img-thumbnail shadow-sm"
+                                         style="width: 80px; height: 80px; object-fit: cover;"
+                                         onerror="this.onerror=null; this.src='https://via.placeholder.com/80?text=Sin+Foto';" />
+                                }
+                                else
+                                {
+                                    <div class="bg-secondary text-white rounded d-flex justify-content-center align-items-center shadow-sm" style="width: 80px; height: 80px;">
+                                        <i class="bi bi-image fs-4"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td class="fw-bold">
+                                @item.Nombre
+                                <br />
+                                <small class="text-muted fw-normal">@item.Descripcion</small>
+                            </td>
+                            <td><span class="badge bg-info text-dark">@item.Categoria</span></td>
+                            <td class="text-success fw-bold fs-5">$@item.Precio.ToString("0.00")</td>
+                            <td>
+                                @if (item.Disponible)
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Disponible</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Agotado</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info shadow-sm" title="Ver Detalles">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                @if (User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value == "Administrador")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary shadow-sm" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <!-- ESTE ES EL ENLACE QUE AHORA REDIRIGE A LA VISTA DELETE -->
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger shadow-sm" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN DE PAGINACIÓN -->
+@if (ViewBag.TotalPaginas > 1)
+{
+    <nav aria-label="Paginación de platillos">
+        <ul class="pagination justify-content-center mt-4">
+            <li class="page-item @(ViewBag.PaginaActual == 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-categoria="@ViewBag.CategoriaActual" asp-route-pagina="@(ViewBag.PaginaActual - 1)">Anterior</a>
+            </li>
+            @for (int i = 1; i <= ViewBag.TotalPaginas; i++)
+            {
+                <li class="page-item @(ViewBag.PaginaActual == i ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-categoria="@ViewBag.CategoriaActual" asp-route-pagina="@i">@i</a>
+                </li>
+            }
+            <li class="page-item @(ViewBag.PaginaActual == ViewBag.TotalPaginas ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-categoria="@ViewBag.CategoriaActual" asp-route-pagina="@(ViewBag.PaginaActual + 1)">Siguiente</a>
+            </li>
+        </ul>
+    </nav>
+}

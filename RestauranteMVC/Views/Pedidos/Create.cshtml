@@ -1,0 +1,263 @@
+﻿@{
+    ViewData["Title"] = "Punto de Venta";
+    var platillos = ViewBag.Platillos as List<RestauranteMVC.Models.PlatilloViewModel>;
+    var clientes = ViewBag.Clientes as List<RestauranteMVC.Models.ClienteViewModel>;
+}
+
+<style>
+    /* Estilos para el Punto de Venta */
+    .menu-item {
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+        .menu-item:hover {
+            transform: scale(1.03);
+            border-color: #0d6efd !important;
+        }
+
+    .cart-container {
+        position: sticky;
+        top: 20px;
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+</style>
+
+<div class="row mt-3">
+    <!-- COLUMNA IZQUIERDA: EL MENÚ -->
+    <div class="col-lg-8">
+        <h3 class="fw-bold mb-3"><i class="bi bi-grid-fill text-primary"></i> Menú Disponible</h3>
+
+        <!-- Categorías (Filtros visuales rápidos con JS) -->
+        <div class="mb-4 d-flex flex-wrap gap-2">
+            <button class="btn btn-primary filter-btn" onclick="filtrarMenu('Todos')">Todos</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="filtrarMenu('Bebidas')">Bebidas</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="filtrarMenu('Entradas')">Entradas</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="filtrarMenu('Platos Fuertes')">Platos Fuertes</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="filtrarMenu('Postres')">Postres</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="filtrarMenu('Extras')">Extras</button>
+        </div>
+
+        <div class="row row-cols-2 row-cols-md-3 g-3" id="contenedorMenu">
+            @if (platillos != null)
+            {
+                foreach (var p in platillos)
+                {
+                    <div class="col platillo-card" data-categoria="@p.Categoria">
+                        <div class="card h-100 shadow-sm border-2 menu-item" onclick="agregarAlCarrito(@p.Id, '@p.Nombre.Replace("'", "\\'")', @p.Precio)">
+                            <!-- Imagen -->
+                            @if (!string.IsNullOrEmpty(p.ImagenUrl))
+                            {
+                                <img src="@ViewBag.ApiServer@p.ImagenUrl" class="card-img-top" style="height: 120px; object-fit: cover;" onerror="this.src='https://via.placeholder.com/150?text=Foto';" />
+                            }
+                            else
+                            {
+                                <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 120px;">
+                                    <i class="bi bi-image fs-1"></i>
+                                </div>
+                            }
+                            <!-- Info -->
+                            <div class="card-body p-2 text-center">
+                                <h6 class="fw-bold mb-1">@p.Nombre</h6>
+                                <span class="text-success fw-bold">$@p.Precio.ToString("0.00")</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: EL CARRITO / TICKET -->
+    <div class="col-lg-4">
+        <div class="card shadow-lg border-primary cart-container">
+            <div class="card-header bg-primary text-white py-3">
+                <h4 class="mb-0 fw-bold"><i class="bi bi-receipt"></i> Orden Actual</h4>
+            </div>
+
+            <div class="card-body">
+                <!-- Datos del Pedido -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Mesa / Ubicación <span class="text-danger">*</span></label>
+                    <input type="text" id="inputMesa" class="form-control form-control-lg" placeholder="Ej: Mesa 4, Para Llevar..." required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Cliente (Opcional)</label>
+                    <select id="selectCliente" class="form-select">
+                        <option value="">-- Público General --</option>
+                        @if (clientes != null)
+                        {
+                            foreach (var c in clientes)
+                            {
+                                <option value="@c.Id">@c.Nombre</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <hr />
+                <h5 class="fw-bold text-muted">Artículos:</h5>
+
+                <!-- Aquí se dibujan los platillos seleccionados con JS -->
+                <ul class="list-group list-group-flush mb-3" id="listaCarrito">
+                    <li class="list-group-item text-center text-muted fst-italic py-4">
+                        Selecciona platillos del menú para agregarlos a la orden.
+                    </li>
+                </ul>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="fs-4 fw-bold">Total:</span>
+                    <span class="fs-2 fw-bold text-success" id="totalCarrito">$0.00</span>
+                </div>
+
+                <button type="button" class="btn btn-success btn-lg w-100 fw-bold shadow" onclick="enviarPedido()" id="btnConfirmar" disabled>
+                    <i class="bi bi-check-circle-fill me-2"></i> Confirmar Orden
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let carrito = []; // Arreglo en memoria para guardar el pedido
+
+        // 1. Lógica para filtrar visualmente el menú
+        function filtrarMenu(categoria) {
+            $('.filter-btn').removeClass('btn-primary').addClass('btn-outline-primary');
+            $(event.target).removeClass('btn-outline-primary').addClass('btn-primary');
+
+            if(categoria === 'Todos') {
+                $('.platillo-card').show();
+            } else {
+                $('.platillo-card').hide();
+                $('.platillo-card[data-categoria="' + categoria + '"]').show();
+            }
+        }
+
+        // 2. Agregar un producto al carrito
+        function agregarAlCarrito(id, nombre, precio) {
+            // Buscamos si ya está en el carrito
+            let itemExistente = carrito.find(item => item.platilloId === id);
+
+            if (itemExistente) {
+                itemExistente.cantidad++; // Si ya está, sumamos 1
+            } else {
+                carrito.push({ platilloId: id, nombre: nombre, precio: precio, cantidad: 1, notas: "" }); // Si no, lo agregamos nuevo
+            }
+            dibujarCarrito();
+        }
+
+        // 3. Cambiar la cantidad (+ o -) o quitar
+        function cambiarCantidad(index, delta) {
+            carrito[index].cantidad += delta;
+            if (carrito[index].cantidad <= 0) {
+                carrito.splice(index, 1); // Lo borramos si llega a 0
+            }
+            dibujarCarrito();
+        }
+
+        // 4. Agregar nota a un platillo (Ej: Sin cebolla)
+        function agregarNota(index) {
+            let nota = prompt("Escribe una nota para: " + carrito[index].nombre, carrito[index].notas);
+            if(nota !== null) {
+                carrito[index].notas = nota;
+                dibujarCarrito();
+            }
+        }
+
+        // 5. Dibujar el carrito en el HTML
+        function dibujarCarrito() {
+            let lista = $("#listaCarrito");
+            lista.empty();
+            let total = 0;
+
+            if (carrito.length === 0) {
+                lista.append('<li class="list-group-item text-center text-muted fst-italic py-4">Selecciona platillos del menú para agregarlos a la orden.</li>');
+                $("#btnConfirmar").prop("disabled", true);
+                $("#totalCarrito").text("$0.00");
+                return;
+            }
+
+            $("#btnConfirmar").prop("disabled", false);
+
+            carrito.forEach((item, index) => {
+                let subtotal = item.cantidad * item.precio;
+                total += subtotal;
+
+                let html = `
+                    <li class="list-group-item px-0 py-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-truncate" style="max-width: 150px;">${item.nombre}</strong>
+                            <span class="text-success fw-bold">$${subtotal.toFixed(2)}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-danger" onclick="cambiarCantidad(${index}, -1)"><i class="bi bi-dash"></i></button>
+                                <span class="btn btn-light border px-3">${item.cantidad}</span>
+                                <button class="btn btn-outline-success" onclick="cambiarCantidad(${index}, 1)"><i class="bi bi-plus"></i></button>
+                            </div>
+                            <button class="btn btn-sm btn-outline-warning" onclick="agregarNota(${index})" title="Añadir nota">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                        </div>
+                        ${item.notas ? `<small class="text-danger d-block mt-1 fst-italic"><i class="bi bi-chat-text me-1"></i> ${item.notas}</small>` : ''}
+                    </li>
+                `;
+                lista.append(html);
+            });
+
+            $("#totalCarrito").text("$" + total.toFixed(2));
+        }
+
+        // 6. Enviar el JSON a nuestro Controlador MVC (Que luego lo mandará a la API)
+        function enviarPedido() {
+            let mesa = $("#inputMesa").val().trim();
+            if(!mesa) {
+                alert("⚠️ Por favor, ingresa el nombre o número de la Mesa.");
+                $("#inputMesa").focus();
+                return;
+            }
+
+            let clienteId = $("#selectCliente").val();
+
+            // Armamos el objeto exacto que espera nuestro PedidoCreateViewModel
+            let pedidoData = {
+                Mesa: mesa,
+                ClienteId: clienteId ? parseInt(clienteId) : null,
+                Detalles: carrito.map(c => ({
+                    PlatilloId: c.platilloId,
+                    Cantidad: c.cantidad,
+                    Notas: c.notas
+                }))
+            };
+
+            // Bloquear botón para no mandar 2 veces
+            $("#btnConfirmar").prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Guardando...');
+
+            // Usamos la API fetch de JavaScript para hacer un POST
+            fetch('/Pedidos/Create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pedidoData)
+            })
+            .then(response => {
+                if(response.ok) {
+                    return response.json();
+                }
+                throw new Error('Error en la solicitud');
+            })
+            .then(data => {
+                if(data.success) {
+                    window.location.href = data.redirectUrl; // Regresamos a la lista de pedidos
+                }
+            })
+            .catch(error => {
+                alert("❌ Ocurrió un error al guardar el pedido. Intenta de nuevo.");
+                $("#btnConfirmar").prop("disabled", false).html('<i class="bi bi-check-circle-fill me-2"></i> Confirmar Orden');
+            });
+        }
+    </script>
+}

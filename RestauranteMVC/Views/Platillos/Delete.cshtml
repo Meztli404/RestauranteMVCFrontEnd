@@ -1,0 +1,48 @@
+﻿@model RestauranteMVC.Models.PlatilloViewModel
+
+@{
+    ViewData["Title"] = "Eliminar Platillo";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8">
+        <div class="card shadow-lg border-danger">
+            <div class="card-header bg-danger text-white text-center py-3">
+                <h3 class="mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i> ¿Estás seguro de eliminar este platillo?</h3>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-center text-muted fs-5 mb-4">Esta acción no se puede deshacer y borrará el platillo permanentemente del menú.</p>
+
+                <div class="row bg-light rounded p-3 mb-4 align-items-center">
+                    <div class="col-md-4 text-center">
+                        @if (!string.IsNullOrEmpty(Model.ImagenUrl))
+                        {
+                            <img src="@ViewBag.ApiServer@Model.ImagenUrl" alt="@Model.Nombre" class="img-fluid rounded shadow-sm" style="max-height: 150px; object-fit: cover;" onerror="this.onerror=null; this.src='https://via.placeholder.com/150?text=Sin+Foto';" />
+                        }
+                        else
+                        {
+                            <i class="bi bi-image text-secondary" style="font-size: 5rem;"></i>
+                        }
+                    </div>
+                    <div class="col-md-8">
+                        <h4 class="fw-bold text-dark">@Model.Nombre</h4>
+                        <p class="mb-1"><span class="badge bg-info text-dark">@Model.Categoria</span></p>
+                        <p class="text-success fw-bold fs-4 mb-1">$@Model.Precio.ToString("0.00")</p>
+                        <p class="text-muted small">@Model.Descripcion</p>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-center gap-3">
+                    <a asp-action="Index" class="btn btn-secondary btn-lg px-4">
+                        <i class="bi bi-arrow-left me-2"></i> Cancelar
+                    </a>
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-danger btn-lg px-4 fw-bold">
+                            <i class="bi bi-trash-fill me-2"></i> Sí, Eliminar Definitivamente
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
